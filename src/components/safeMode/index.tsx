@@ -7,14 +7,13 @@
 import "./styles.css?screen";
 
 import { showNotice } from "@api/Notices";
-import { bootState, getPluginsChangedSinceGoodStart } from "@api/SafeMode";
+import { bootState, getPluginsChangedSinceGoodStart, restartNormally } from "@api/SafeMode";
 import { Settings } from "@api/Settings";
 import { EndcordModal } from "@components/EndcordModal";
 import { PluginPickList } from "@components/settings/PluginPickList";
 import { RenderModalProps } from "@endcord/discord-types";
 import { classNameFactory } from "@utils/css";
 import { t, useI18n } from "@utils/i18n";
-import { relaunch } from "@utils/native";
 import { openModal, useState } from "@webpack/common";
 
 import Plugins from "~plugins";
@@ -31,7 +30,7 @@ function SafeModeModal({ onClose, transitionState }: RenderModalProps) {
 
     const restart = () => {
         for (const name of candidates) Settings.plugins[name].enabled = keepOn.has(name);
-        relaunch();
+        restartNormally();
     };
 
     const offCount = candidates.length - keepOn.size;
@@ -48,7 +47,7 @@ function SafeModeModal({ onClose, transitionState }: RenderModalProps) {
             actions={bootState.reason === "manual" || !candidates.length
                 ? [
                     { text: t("Stay in safe mode"), variant: "secondary", onClick: onClose },
-                    { text: t("Restart normally"), variant: "primary", onClick: relaunch }
+                    { text: t("Restart normally"), variant: "primary", onClick: restartNormally }
                 ]
                 : [
                     { text: t("Stay in safe mode"), variant: "secondary", onClick: onClose },
@@ -85,6 +84,6 @@ function SafeModeModal({ onClose, transitionState }: RenderModalProps) {
 
 /** Says what happened and offers the way out. Runs once Discord's screen is up */
 export function showSafeModeScreen() {
-    showNotice(t("Safe mode: Devcord's plugins, themes and Custom CSS are off until you restart."), t("Restart normally"), relaunch);
+    showNotice(t("Safe mode: Devcord's plugins, themes and Custom CSS are off until you restart."), t("Restart normally"), restartNormally);
     openModal(props => <SafeModeModal {...props} />);
 }

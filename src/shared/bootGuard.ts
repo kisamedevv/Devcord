@@ -79,6 +79,11 @@ export function confirmBoot(record: BootRecord, enabledPlugins: string[] | null)
         : { ...record, pending: 0 };
 }
 
+/** Someone chose to leave safe mode, so the next start is a normal one even if the crashes are still recorded */
+export function clearFailedStarts(record: BootRecord): BootRecord {
+    return { ...record, pending: 0, safeNext: false };
+}
+
 export function addSuspects(record: BootRecord, plugins: unknown): BootRecord {
     return { ...record, suspects: names([...names(plugins), ...record.suspects], MAX_SUSPECTS) };
 }

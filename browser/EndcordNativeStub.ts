@@ -24,7 +24,7 @@
 import * as DataStore from "@api/DataStore";
 import type { Settings } from "@api/Settings";
 import { getThemeInfo } from "@main/themes";
-import { addSuspects, beginBoot, BootRecord, BootState, confirmBoot, readBootRecord } from "@shared/bootGuard";
+import { addSuspects, beginBoot, BootRecord, BootState, clearFailedStarts, confirmBoot, readBootRecord } from "@shared/bootGuard";
 import { debounce } from "@shared/debounce";
 import { isSafeExternalUrl } from "@shared/externalLinks";
 import { localStorage } from "@utils/localStorage";
@@ -169,6 +169,7 @@ window.EndcordNative = {
         confirm: async enabledPlugins => writeStoredBoot(confirmBoot(readStoredBoot(), bootState?.safeMode ? null : enabledPlugins)),
         reportCrash: async plugins => writeStoredBoot(addSuspects(readStoredBoot(), plugins)),
         requestSafeMode: async () => writeStoredBoot({ ...readStoredBoot(), safeNext: true }),
+        clearFailedStarts: async () => writeStoredBoot(clearFailedStarts(readStoredBoot())),
     },
 
     // The web builds keep their translation tables and all plugin code inside the script

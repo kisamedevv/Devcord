@@ -102,3 +102,9 @@ export async function restartInSafeMode() {
     await EndcordNative.boot?.requestSafeMode().catch(() => { });
     relaunch();
 }
+
+/** Leave safe mode for good: the crashes that brought it up shouldn't send the next start back into it */
+export async function restartNormally() {
+    await EndcordNative.boot?.clearFailedStarts().catch(() => { });
+    relaunch();
+}

@@ -41,6 +41,15 @@ function log(message: string) {
     console.debug(`[ZeroWidthSanitizer] ${message}`);
 }
 
+// Discord's toast module isn't always there when plugins start, and a missing one used to take the whole plugin down
+function notify(message: string, type = Toasts.Type.MESSAGE) {
+    try {
+        showToast(message, type);
+    } catch (err) {
+        log(`Couldn't show a toast: ${err}`);
+    }
+}
+
 function sanitize(text: string): { result: string; found: boolean; } {
     INVISIBLE_CHARS_REGEX.lastIndex = 0;
     const found = INVISIBLE_CHARS_REGEX.test(text);
@@ -73,7 +82,7 @@ export default definePlugin({
                 messageObj.content = result;
                 log(`Removed invisible characters from outgoing message in channel ${channelId}`);
                 if (settings.store.showToastOnDetection) {
-                    showToast("ZeroWidthSanitizer: tracking characters removed from your message", Toasts.Type.MESSAGE);
+                    notify("ZeroWidthSanitizer: tracking characters removed from your message");
                 }
             }
         };
@@ -88,7 +97,7 @@ export default definePlugin({
                 messageObj.content = result;
                 log(`Removed invisible characters from edited message ${messageId}`);
                 if (settings.store.showToastOnDetection) {
-                    showToast("ZeroWidthSanitizer: tracking characters removed from your edit", Toasts.Type.MESSAGE);
+                    notify("ZeroWidthSanitizer: tracking characters removed from your edit");
                 }
             }
         };
@@ -97,7 +106,7 @@ export default definePlugin({
         addMessagePreEditListener(preEditListener);
 
         log("Plugin started");
-        showToast("ZeroWidthSanitizer active", Toasts.Type.SUCCESS);
+        notify("ZeroWidthSanitizer active", Toasts.Type.SUCCESS);
     },
 
     stop() {

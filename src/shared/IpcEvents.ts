@@ -35,6 +35,7 @@ export const enum IpcEvents {
     BOOT_CONFIRM = "EndcordBootConfirm",
     BOOT_REPORT_CRASH = "EndcordBootReportCrash",
     BOOT_REQUEST_SAFE_MODE = "EndcordBootRequestSafeMode",
+    BOOT_CLEAR_FAILED_STARTS = "EndcordBootClearFailedStarts",
 
     GET_MEMORY_STATS = "EndcordGetMemoryStats",
     TRIM_MEMORY = "EndcordTrimMemory",

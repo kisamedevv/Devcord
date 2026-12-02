@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { addSuspects, beginBoot, BootRecord, BootState, confirmBoot, readBootRecord } from "@shared/bootGuard";
+import { addSuspects, beginBoot, BootRecord, BootState, clearFailedStarts, confirmBoot, readBootRecord } from "@shared/bootGuard";
 import { IpcEvents } from "@shared/IpcEvents";
 import { app, type IpcMainEvent } from "electron";
 import { basename, join } from "path";
@@ -61,6 +61,9 @@ handleIpc(IpcEvents.BOOT_CONFIRM, (_, enabledPlugins: unknown) => {
 handleIpc(IpcEvents.BOOT_REPORT_CRASH, (_, plugins: unknown) => write(addSuspects(read(), plugins)));
 
 handleIpc(IpcEvents.BOOT_REQUEST_SAFE_MODE, () => write({ ...read(), safeNext: true }));
+
+// The page is about to restart out of safe mode. Without this it would come back to safe mode until Discord stays up
+handleIpc(IpcEvents.BOOT_CLEAR_FAILED_STARTS, () => write(clearFailedStarts(read())));
 
 /** An update that never started was undone. The starts it failed were its doing, not the plugins' */
 export function forgetFailedStarts() {

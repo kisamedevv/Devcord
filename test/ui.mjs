@@ -24,7 +24,7 @@ await esbuild.build({
             export { createFrameLimiter } from "./src/utils/frameLimiter";
             export { createKeySequence } from "./src/utils/keySequence";
             export { isHostOf, isSafeMediaUrl, isSnowflake, isUrlOn } from "./src/shared/hosts";
-            export { addSuspects, beginBoot, confirmBoot, readBootRecord } from "./src/shared/bootGuard";
+            export { addSuspects, beginBoot, clearFailedStarts, confirmBoot, readBootRecord } from "./src/shared/bootGuard";
             export { findLocaleTable, stripLocales } from "./src/shared/externalLocales";
         `,
         resolveDir: ROOT,
@@ -169,6 +169,36 @@ const [afterAsk, asked] = startFrom({ safeNext: true });
 check("asking for safe mode gets one safe start", asked.reason === "manual" && !afterAsk.safeNext);
 check("suspects are kept once each, newest first", m.addSuspects({ suspects: ["A"] }, ["B", "A"]).suspects.join() === "B,A");
 check("a damaged record reads as a clean one", startFrom({ pending: "x", lastGood: "A", suspects: [1, {}] })[1].failedStarts === 0 && m.readBootRecord({ suspects: [1, {}] }).suspects.length === 0);
+
+const afterRestart = typeof m.clearFailedStarts === "function" ? m.clearFailedStarts({ ...failStarts(4), safeNext: true }) : null;
+check("restarting from safe mode makes the next start a normal one", afterRestart !== null && !startFrom(afterRestart)[1].safeMode);
+
+// ---- Plugins that fail while Discord is still starting ---------------------------------------------------------
+// Discord's toast module isn't there yet when plugins start, so a startup toast must not take the plugin down
+const ZW_OUT = mkdtempSync(join(tmpdir(), "endcord-zw-"));
+await esbuild.build({
+    stdin: { contents: "export { default } from \"./src/plugins/ZeroWidthSanitizer/index\";", resolveDir: ROOT, loader: "ts" },
+    bundle: true, platform: "node", format: "cjs", outfile: join(ZW_OUT, "plugin.cjs"), tsconfig: join(ROOT, "tsconfig.json"), logLevel: "error",
+    plugins: [{
+        name: "stub-discord",
+        setup(build) {
+            const stubs = {
+                "@api/MessageEvents": "export const addMessagePreEditListener = () => {}, addMessagePreSendListener = () => {}, MessageEditListener = 0, MessageSendListener = 0, removeMessagePreEditListener = () => {}, removeMessagePreSendListener = () => {};",
+                "@api/Settings": "export const definePluginSettings = () => ({ store: {} });",
+                "@utils/constants": "export const Devs = { rootpoi: {}, kraethis: {}, ewlle: {} };",
+                "@utils/types": "export const OptionType = { BOOLEAN: 0, STRING: 1 }; export default p => p;",
+                "@webpack/common": "export const showToast = () => { throw new TypeError(\"showToast is not a function\"); }; export const Toasts = { Type: { SUCCESS: \"SUCCESS\", MESSAGE: \"MESSAGE\" } };"
+            };
+            build.onResolve({ filter: /^@(api\/(MessageEvents|Settings)|utils\/(constants|types)|webpack\/common)$/ }, args => ({ path: args.path, namespace: "stub" }));
+            build.onLoad({ filter: /.*/, namespace: "stub" }, args => ({ contents: stubs[args.path], loader: "js" }));
+        }
+    }]
+});
+const zeroWidth = require(join(ZW_OUT, "plugin.cjs")).default;
+let zeroWidthThrew = false;
+try { zeroWidth.start(); } catch { zeroWidthThrew = true; }
+check("ZeroWidthSanitizer starts even when Discord's toasts aren't ready", !zeroWidthThrew);
+rmSync(ZW_OUT, { recursive: true, force: true });
 
 // ---- Frame limiter --------------------------------------------------------------------------------------------
 const makeHost = () => {

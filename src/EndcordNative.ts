@@ -107,6 +107,7 @@ export default {
         confirm: (enabledPlugins: string[]) => invoke<void>(IpcEvents.BOOT_CONFIRM, enabledPlugins),
         reportCrash: (plugins: string[]) => invoke<void>(IpcEvents.BOOT_REPORT_CRASH, plugins),
         requestSafeMode: () => invoke<void>(IpcEvents.BOOT_REQUEST_SAFE_MODE),
+        clearFailedStarts: () => invoke<void>(IpcEvents.BOOT_CLEAR_FAILED_STARTS),
     },
 
     pluginChunks: {
